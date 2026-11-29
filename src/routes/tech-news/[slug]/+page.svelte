@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { page } from "$app/state";
+	import ChannelTabs from "$lib/components/ChannelTabs.svelte";
+	import ReadingProgress from "$lib/components/ReadingProgress.svelte";
+	import ShareBar from "$lib/components/ShareBar.svelte";
 	import { canonicalUrl, jsonLd, ogImageUrl, siteName } from "$lib/seo";
 
 	let { data } = $props();
@@ -8,9 +11,6 @@
 	const articleUrl = $derived(canonicalUrl(page.url, `/tech-news/${data.item.slug}`));
 	const canonicalHref = $derived(data.item.sourceUrl || articleUrl);
 	const imageUrl = $derived(ogImageUrl(page.url, data.item.imageUrl));
-	const shareText = $derived(`${data.item.title} — Nekotakumi Labs`);
-	const encodedArticleUrl = $derived(encodeURIComponent(articleUrl));
-	const encodedShareText = $derived(encodeURIComponent(shareText));
 </script>
 
 <svelte:head>
@@ -49,17 +49,27 @@
 	</script>
 </svelte:head>
 
-<div class="page-shell">
-	<article class="card">
-		<div class="meta">
-			<a href="/tech-news" class="back">&larr; Back to Tech News</a>
-			{#if data.item.sourceName}
-				<span class="source">{data.item.sourceName}</span>
-			{/if}
-		</div>
+<ReadingProgress color="var(--ochre)" />
 
-		<h1>{data.item.title}</h1>
-		<time>{new Date(data.item.publishedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
+<div class="page-shell">
+	<div class="top-nav">
+		<a href="/tech-news" class="back">&larr; Back to Tech News</a>
+	</div>
+
+	<article class="card">
+		<header class="article-header">
+			<div class="meta">
+				<span class="eyebrow">Tech Dispatch</span>
+				{#if data.item.sourceName}
+					<span class="source">{data.item.sourceName}</span>
+				{/if}
+			</div>
+
+			<h1>{data.item.title}</h1>
+			<time datetime={new Date(data.item.publishedAt).toISOString()}>
+				{new Date(data.item.publishedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+			</time>
+		</header>
 
 		{#if data.item.content}
 			<div class="content">{@html data.item.content}</div>
@@ -67,37 +77,57 @@
 
 		{#if data.item.sourceUrl}
 			<div class="source-link">
-				<a href={data.item.sourceUrl} target="_blank" rel="noopener">Read original source &rarr;</a>
+				<a href={data.item.sourceUrl} target="_blank" rel="noopener noreferrer">Read original source &rarr;</a>
 			</div>
 		{/if}
 
-		<nav class="related-links" aria-label="Related pages">
-			<a href="/tech-news">More Tech News</a>
-			<a href="/blog">The blog</a>
-			<a href="/ihsg">IHSG data</a>
-		</nav>
-
-		<nav class="share-links" aria-label="Share this story">
-			<a href={`https://twitter.com/intent/tweet?url=${encodedArticleUrl}&text=${encodedShareText}`} target="_blank" rel="noopener noreferrer">Share on X</a>
-			<a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedArticleUrl}`} target="_blank" rel="noopener noreferrer">Share on LinkedIn</a>
-			<a href={`https://api.whatsapp.com/send?text=${encodedShareText}%20${encodedArticleUrl}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-		</nav>
+		<ShareBar url={articleUrl} title={data.item.title} />
 	</article>
+
+	<ChannelTabs active="tech" />
 </div>
 
 <style>
 	.page-shell {
-		max-width: 900px;
+		max-width: 880px;
 		margin: 0 auto;
-		padding: 1.25rem 1rem 3rem;
+		padding: 1.5rem 1rem 3rem;
+	}
+
+	.top-nav {
+		margin-bottom: 1rem;
+	}
+
+	.back {
+		display: inline-flex;
+		padding: 0.55rem 0.9rem;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border);
+		background: var(--card);
+		color: var(--ink);
+		font-size: 0.9rem;
+		font-weight: 600;
+		transition: transform var(--duration-fast) var(--ease-spring), border-color var(--duration-fast) ease;
+	}
+
+	.back:hover {
+		transform: translateY(-1px);
+		border-color: var(--border-strong);
+		text-decoration: none;
 	}
 
 	.card {
-		padding: 2rem;
+		padding: clamp(1.4rem, 3.5vw, 2.5rem);
 		border-radius: var(--radius);
 		border: 1px solid var(--border);
 		background: var(--card);
-		box-shadow: 0 18px 48px rgba(15, 23, 42, 0.07);
+		box-shadow: var(--shadow-card);
+	}
+
+	.article-header {
+		margin-bottom: 1.65rem;
+		padding-bottom: 1.25rem;
+		border-bottom: 1px solid var(--border);
 	}
 
 	.meta {
@@ -105,46 +135,44 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 0.75rem;
-		margin-bottom: 1rem;
+		margin-bottom: 0.85rem;
 		flex-wrap: wrap;
 	}
 
-	.back {
-		display: inline-flex;
-		padding: 0.6rem 0.85rem;
-		border-radius: var(--radius);
-		border: 1px solid var(--border);
-		background: var(--card);
-		font-size: 0.9rem;
-		font-weight: 600;
+	.eyebrow {
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		font: 600 12px/1.2 var(--font-mono);
+		color: var(--text-muted);
 	}
 
 	.source {
 		display: inline-flex;
-		padding: 0.35rem 0.7rem;
-		border-radius: var(--radius);
-		background: var(--sprout);
-		color: var(--accent-hover);
-		font-weight: 700;
-		font-size: 0.8rem;
+		padding: 0.28rem 0.65rem;
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--ochre) 30%, var(--card));
+		border: 1px solid color-mix(in srgb, var(--ochre) 45%, var(--border));
+		color: var(--ink);
+		font: 600 11px/1.2 var(--font-mono);
 	}
 
 	h1 {
-		font-size: clamp(1.9rem, 3vw, 2.8rem);
-		line-height: 1.1;
-		margin-bottom: 0.5rem;
+		font-size: clamp(1.9rem, 3.5vw, 2.85rem);
+		line-height: 1.08;
+		margin-bottom: 0.65rem;
 	}
 
 	time {
 		color: var(--text-muted);
-		font-size: 0.85rem;
+		font: 500 12px/1.4 var(--font-mono);
 		display: block;
-		margin-bottom: 1.3rem;
 	}
 
 	.content {
+		max-width: 68ch;
 		line-height: 1.8;
 		color: var(--text);
+		overflow-wrap: anywhere;
 	}
 
 	.content :global(p) {
@@ -178,23 +206,10 @@
 	}
 
 	.content :global(blockquote) {
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--ochre);
 		padding-left: 1rem;
 		margin: 1rem 0;
 		color: var(--text-muted);
-	}
-
-	.content :global(pre) {
-		background: #0f172a;
-		color: #e2e8f0;
-		padding: 1rem;
-		border-radius: var(--radius);
-		overflow-x: auto;
-		margin: 1rem 0;
-	}
-
-	.content :global(code) {
-		font-size: 0.9rem;
 	}
 
 	.source-link {
@@ -207,41 +222,9 @@
 		font-weight: 700;
 	}
 
-	.related-links {
-		display: flex;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		margin-top: 1rem;
-	}
-
-	.related-links a {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		padding: 0.7rem 0.95rem;
-		background: var(--card);
-		font-weight: 700;
-	}
-
-	.share-links {
-		display: flex;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		margin-top: 0.75rem;
-	}
-
-	.share-links a {
-		color: var(--text-muted);
-		font-size: 0.9rem;
-		font-weight: 700;
-	}
-
 	@media (max-width: 640px) {
 		.page-shell {
 			padding-inline: 0.75rem;
-		}
-
-		.card {
-			padding: 1.25rem;
 		}
 	}
 </style>

@@ -1,6 +1,7 @@
 :root {
 	color-scheme: light;
 	--paper: #f5f0e6;
+	--paper-elevated: #efe9dc;
 	--card: #fffcf6;
 	--ink: #1a1a17;
 	--text: var(--ink);
@@ -16,10 +17,22 @@
 	--success: #2f7d4a;
 	--warning: #7a5100;
 	--danger: #a33427;
+	--market-up: #1f7a44;
+	--market-up-bg: #e1f2d9;
+	--market-down: #b83526;
+	--market-down-bg: #fce3de;
+	--astro-accent: #3b4f7a;
+	--astro-soft: #dce5f5;
 	--border: #d9d2c5;
+	--border-strong: #c2b9a8;
 	--radius: 12px;
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-pill: 999px;
 	--max-w: 1180px;
 	--shadow-soft: 0 12px 32px rgba(26, 26, 23, 0.08);
+	--shadow-card: 0 12px 32px rgba(26, 26, 23, 0.06);
+	--shadow-hover: 0 18px 40px rgba(26, 26, 23, 0.11);
 	--font-body: 'DM Sans', sans-serif;
 	--font-display: 'Space Grotesk', sans-serif;
 	--font-mono: 'IBM Plex Mono', monospace;
@@ -45,6 +58,38 @@
 	color: var(--ink);
 }
 
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--paper: #171714;
+	--paper-elevated: #1e1e1a;
+	--card: #21211d;
+	--ink: #f3efe6;
+	--text: var(--ink);
+	--text-muted: #a8a499;
+	--accent: #8bd17c;
+	--accent-hover: #a5e098;
+	--accent-soft: rgba(139, 209, 124, 0.16);
+	--sprout: rgba(139, 209, 124, 0.18);
+	--coral: #f27a66;
+	--coral-ink: #ffb3a6;
+	--ochre: #e8b33c;
+	--ochre-ink: #241b08;
+	--success: #8bd17c;
+	--warning: #e8b33c;
+	--danger: #f28476;
+	--market-up: #6fd395;
+	--market-up-bg: rgba(111, 211, 149, 0.16);
+	--market-down: #f28476;
+	--market-down-bg: rgba(242, 132, 118, 0.16);
+	--astro-accent: #9bb4e8;
+	--astro-soft: rgba(155, 180, 232, 0.16);
+	--border: #33322c;
+	--border-strong: #4a483f;
+	--shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.35);
+	--shadow-card: 0 12px 32px rgba(0, 0, 0, 0.3);
+	--shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
 * {
 	box-sizing: border-box;
 	margin: 0;
@@ -63,6 +108,7 @@ body {
 	color: var(--ink);
 	line-height: 1.6;
 	-webkit-font-smoothing: antialiased;
+	transition: background-color var(--duration-ui) ease, color var(--duration-ui) ease;
 }
 
 h1,
@@ -127,7 +173,7 @@ img {
 }
 
 code {
-	background: #e8e2d6;
+	background: var(--paper-elevated);
 	padding: 0.2em 0.4em;
 	border-radius: 6px;
 	font-family: var(--font-mono);
