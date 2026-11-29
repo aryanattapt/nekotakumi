@@ -1,13 +1,20 @@
 import { db } from "$lib/server/db";
 import { news } from "$lib/server/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
-import { PAGE_SIZES, getOffset, getTotalPages, parseLimit, parsePage } from "$lib/server/listing";
+import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { PAGE_SIZES, getOffset, getTotalPages, normalizeQuery, parseLimit, parsePage } from "$lib/server/listing";
 
 export async function load({ url, setHeaders }) {
+	const q = normalizeQuery(url.searchParams.get("q"));
 	const page = parsePage(url.searchParams.get("page"));
 	const limit = parseLimit(url.searchParams.get("limit"), PAGE_SIZES.astronomyNews);
 	const offset = getOffset(page, limit);
-	const whereClause = and(eq(news.category, "astronomy"));
+
+	const filters = [eq(news.category, "astronomy")];
+	if (q) {
+		filters.push(or(ilike(news.title, `%${q}%`), ilike(news.excerpt, `%${q}%`)));
+	}
+
+	const whereClause = and(...filters);
 
 	try {
 		const [items, countResult] = await Promise.all([
@@ -22,9 +29,9 @@ export async function load({ url, setHeaders }) {
 			"cache-control": "public, max-age=45, stale-while-revalidate=300"
 		});
 
-		return { items, page, totalPages, total, limit };
+		return { items, page, totalPages, q, total, limit };
 	} catch (error) {
 		console.error("astronomy-news load failed", error);
-		return { items: [], page, totalPages: 0, total: 0, limit };
+		return { items: [], page, totalPages: 0, q, total: 0, limit };
 	}
 }

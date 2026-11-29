@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
+	import ChannelTabs from "$lib/components/ChannelTabs.svelte";
+	import Pagination from "$lib/components/Pagination.svelte";
 	import { canonicalUrl, jsonLd, ogImageUrl, siteName } from "$lib/seo";
 	import { onDestroy } from "svelte";
 
@@ -56,20 +58,6 @@
 		goTo(1, "");
 	}
 
-	function getPageWindow(current: number, total: number) {
-		if (total <= 1) return [];
-
-		const start = Math.max(1, current - 2);
-		const end = Math.min(total, current + 2);
-		const pages = [];
-
-		for (let p = start; p <= end; p += 1) {
-			pages.push(p);
-		}
-
-		return pages;
-	}
-
 	onDestroy(() => clearTimeout(debounceTimer));
 </script>
 
@@ -105,7 +93,7 @@
 <div class="page-shell">
 	<section class="hero">
 		<div class="hero-copy">
-			<p class="eyebrow">Tech news</p>
+			<p class="eyebrow"><span class="channel-dot" aria-hidden="true"></span> Tech Dispatch · Curated Feed</p>
 			<h1>Technology, lately.</h1>
 			<p class="subtitle">Stories and ideas shaping the way we build, use, and think about technology.</p>
 		</div>
@@ -122,11 +110,7 @@
 		</div>
 	</section>
 
-	<section class="related-links" aria-label="More from Nekotakumi Labs">
-		<a href="/blog">The blog</a>
-		<a href="/astronomy-news">Astronomy news</a>
-		<a href="/ihsg">IHSG</a>
-	</section>
+	<ChannelTabs active="tech" />
 
 	<section class="toolbar">
 		<label class="search">
@@ -159,46 +143,22 @@
 			{#each data.items as item}
 				<article class="post-card">
 					<div class="post-topline">
-						{#if item.sourceName}
-							<span class="pill">{item.sourceName}</span>
-						{:else}
-							<span class="pill alt">Tech</span>
-						{/if}
+						<span class="pill">{item.sourceName || "Tech"}</span>
 						<time>{new Date(item.publishedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
 					</div>
 					<h2><a href={"/tech-news/" + item.slug}>{item.title}</a></h2>
 					{#if item.excerpt}<p class="excerpt">{item.excerpt}</p>{/if}
 					<div class="actions">
-						<a class="read-more" href={"/tech-news/" + item.slug}>Read story</a>
+						<a class="read-more" href={"/tech-news/" + item.slug}>Read story &rarr;</a>
 						{#if item.sourceUrl}
-							<a class="source-link" href={item.sourceUrl} target="_blank" rel="noopener">Original source</a>
+							<a class="source-link" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Original source</a>
 						{/if}
 					</div>
 				</article>
 			{/each}
 		</div>
 
-		{#if data.totalPages > 1}
-			<nav class="pagination" aria-label="Technology news pagination">
-				<button type="button" class="page-step" disabled={loading || data.page <= 1} onclick={() => goTo(data.page - 1)}>Previous</button>
-
-				<div class="page-numbers">
-					{#each getPageWindow(data.page, data.totalPages) as currentPage}
-						<button
-							type="button"
-							class:active={currentPage === data.page}
-							class="page-number"
-							disabled={loading}
-							onclick={() => goTo(currentPage)}
-						>
-							{currentPage}
-						</button>
-					{/each}
-				</div>
-
-				<button type="button" class="page-step" disabled={loading || data.page >= data.totalPages} onclick={() => goTo(data.page + 1)}>Next</button>
-			</nav>
-		{/if}
+		<Pagination currentPage={data.page} totalPages={data.totalPages} {loading} label="Technology news pagination" onPageChange={(p) => goTo(p)} />
 	{/if}
 </div>
 
@@ -206,7 +166,7 @@
 	.page-shell {
 		max-width: 1080px;
 		margin: 0 auto;
-		padding: 1.25rem 1rem 3rem;
+		padding: 1.5rem 1rem 3rem;
 	}
 
 	.hero {
@@ -218,30 +178,37 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--card);
-		box-shadow: 0 24px 60px rgba(15, 23, 42, 0.06);
+		box-shadow: var(--shadow-card);
 	}
 
 	.eyebrow {
 		display: inline-flex;
 		align-items: center;
+		gap: 0.5rem;
 		text-transform: uppercase;
-		letter-spacing: 0.18em;
-		font-size: 12px;
-		color: var(--accent-hover);
-		font-weight: 700;
+		letter-spacing: 0.12em;
+		font: 600 12px/1.2 var(--font-mono);
+		color: var(--ink);
 		margin-bottom: 0.75rem;
+	}
+
+	.channel-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--ochre);
 	}
 
 	h1 {
 		font-size: clamp(2.1rem, 4vw, 3.6rem);
-		line-height: 1;
+		line-height: 0.98;
 		margin-bottom: 0.75rem;
 	}
 
 	.subtitle {
 		max-width: 58ch;
 		color: var(--text-muted);
-		font-size: 1.02rem;
+		font-size: 1.05rem;
 	}
 
 	.hero-stats {
@@ -252,23 +219,25 @@
 	}
 
 	.stat {
-		min-width: 110px;
-		padding: 0.95rem 1rem;
-		border-radius: 1rem;
-		background: var(--card);
+		min-width: 108px;
+		padding: 0.9rem 1rem;
+		border-radius: var(--radius);
+		background: var(--paper-elevated);
 		border: 1px solid var(--border);
 	}
 
 	.stat-label {
 		display: block;
-		font-size: 12px;
+		font: 500 11px/1.2 var(--font-mono);
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 		color: var(--text-muted);
-		margin-bottom: 0.25rem;
+		margin-bottom: 0.3rem;
 	}
 
 	.stat strong {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 		font-size: 1.35rem;
 		line-height: 1;
 	}
@@ -277,20 +246,19 @@
 		display: flex;
 		gap: 0.75rem;
 		align-items: end;
-		margin: 1.25rem 0 0.75rem;
+		margin: 1rem 0 0.75rem;
 		flex-wrap: wrap;
 	}
 
 	.search {
 		flex: 1;
 		display: grid;
-		gap: 0.45rem;
+		gap: 0.4rem;
 		min-width: min(100%, 320px);
 	}
 
 	.search span {
-		font-size: 0.78rem;
-		font-weight: 700;
+		font: 600 11px/1.2 var(--font-mono);
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 		color: var(--text-muted);
@@ -298,54 +266,53 @@
 
 	.search input {
 		width: 100%;
-		padding: 0.9rem 1rem;
+		padding: 0.85rem 1rem;
 		border: 1px solid var(--border);
-		border-radius: 1rem;
+		border-radius: var(--radius);
 		background: var(--card);
 		color: var(--text);
 		font-size: 1rem;
-		box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+		box-shadow: var(--shadow-card);
 	}
 
 	.search input:focus {
-		outline: 2px solid color-mix(in srgb, var(--accent) 20%, transparent);
-		border-color: color-mix(in srgb, var(--accent) 45%, white);
+		outline: 2px solid color-mix(in srgb, var(--ochre) 35%, transparent);
+		border-color: var(--ochre);
 	}
 
 	.ghost-button,
-	.page-step,
-	.page-number,
 	.source-link {
 		border: 1px solid var(--border);
 		background: var(--card);
 		color: var(--text);
-		border-radius: var(--radius);
-		padding: 0.8rem 1rem;
+		border-radius: var(--radius-sm);
+		padding: 0.55rem 0.9rem;
 		font-weight: 600;
 		cursor: pointer;
-		transition: transform var(--duration-ui) var(--ease-spring);
+		transition: transform var(--duration-fast) var(--ease-spring), border-color var(--duration-fast) ease;
 	}
 
-	.ghost-button:hover,
-	.page-step:hover,
-	.page-number:hover,
+	.ghost-button {
+		border-radius: var(--radius);
+		padding: 0.85rem 1rem;
+	}
+
+	.ghost-button:hover:not(:disabled),
 	.source-link:hover {
 		transform: translateY(-1px);
+		border-color: var(--border-strong);
 		text-decoration: none;
 	}
 
-	.ghost-button:disabled,
-	.page-step:disabled,
-	.page-number:disabled {
+	.ghost-button:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
-		transform: none;
-		box-shadow: none;
 	}
 
 	.search-info {
 		color: var(--text-muted);
 		margin: 0.5rem 0 1rem;
+		font-size: 0.92rem;
 	}
 
 	.state-card {
@@ -365,49 +332,48 @@
 	}
 
 	.post-card {
-		padding: 1.3rem;
+		display: flex;
+		flex-direction: column;
+		padding: 1.35rem;
 		border-radius: var(--radius);
 		border: 1px solid var(--border);
 		background: var(--card);
-		box-shadow: 0 14px 34px rgba(15, 23, 42, 0.05);
-		transition: transform var(--duration-ui) var(--ease-spring);
+		box-shadow: var(--shadow-card);
+		transition: transform var(--duration-ui) var(--ease-spring), border-color var(--duration-fast) ease, box-shadow var(--duration-ui) ease;
 	}
 
 	.post-card:hover {
 		transform: translateY(-3px);
-		box-shadow: 0 22px 44px rgba(15, 23, 42, 0.09);
+		border-color: var(--border-strong);
+		box-shadow: var(--shadow-hover);
 	}
 
 	.post-topline {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 0.75rem;
+		flex-wrap: wrap;
+		gap: 0.65rem;
 		margin-bottom: 0.75rem;
 		color: var(--text-muted);
-		font-size: 0.82rem;
+		font: 500 12px/1.3 var(--font-mono);
 	}
 
 	.pill {
 		display: inline-flex;
 		align-items: center;
-		padding: 0.32rem 0.7rem;
-		border-radius: var(--radius);
-		background: var(--sprout);
-		color: var(--accent-hover);
-		font-size: 12px;
-		font-weight: 700;
-	}
-
-	.pill.alt {
-		background: var(--sprout);
-		color: var(--accent-hover);
+		padding: 0.28rem 0.65rem;
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--ochre) 30%, var(--card));
+		border: 1px solid color-mix(in srgb, var(--ochre) 45%, var(--border));
+		color: var(--ink);
+		font: 600 11px/1.2 var(--font-mono);
 	}
 
 	h2 {
 		margin-bottom: 0.55rem;
-		font-size: clamp(1.1rem, 2vw, 1.45rem);
-		line-height: 1.3;
+		font-size: clamp(1.1rem, 2vw, 1.4rem);
+		line-height: 1.25;
 	}
 
 	h2 a {
@@ -421,64 +387,29 @@
 
 	.excerpt {
 		color: var(--text-muted);
-		margin-bottom: 1rem;
+		margin-bottom: 1.1rem;
+		font-size: 0.96rem;
 	}
 
 	.actions {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 0.75rem;
 		flex-wrap: wrap;
+		margin-top: auto;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--border);
 	}
 
 	.read-more {
 		font-weight: 700;
+		font-size: 0.94rem;
 	}
 
 	.source-link {
-		padding: 0.7rem 0.95rem;
-		font-size: 0.9rem;
-	}
-
-	.pagination {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		margin-top: 1.4rem;
-		padding: 1rem;
-		border: 1px solid var(--border);
-		border-radius: 1.1rem;
-		background: var(--card);
-	}
-
-	.related-links {
-		display: flex;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		margin: 1rem 0 0.25rem;
-	}
-
-	.related-links a {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		padding: 0.7rem 0.95rem;
-		background: var(--card);
-		font-weight: 700;
-	}
-
-	.page-numbers {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		flex-wrap: wrap;
-	}
-
-	.page-number.active {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: white;
+		font-size: 0.85rem;
+		background: var(--paper-elevated);
 	}
 
 	@media (max-width: 840px) {
@@ -492,10 +423,6 @@
 
 		.posts {
 			grid-template-columns: 1fr;
-		}
-
-		.pagination {
-			justify-content: center;
 		}
 	}
 
@@ -519,5 +446,9 @@
 		.ghost-button {
 			width: 100%;
 		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.post-card, .ghost-button, .source-link { transition: none; }
 	}
 </style>
